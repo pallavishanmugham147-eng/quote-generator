@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quote Generator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400;1,600&family=Karla:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:       #1b1a18;
+      --ink-2:     #6b6762;
+      --ink-3:     #b0aca7;
+      --paper:     #faf8f4;
+      --paper-2:   #f2ede5;
+      --paper-3:   #e8e1d6;
+      --gold:      #c9a84c;
+      --border:    rgba(27,26,24,0.10);
+      --border-md: rgba(27,26,24,0.20);
+      --r:         10px;
+    }
+
+    body {
+      font-family: 'Karla', sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 3rem 1.25rem 4rem;
+    }
+
+    .wrap { max-width: 660px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 2.5rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 30px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+    header span {
+      font-size: 12px;
+      color: var(--ink-3);
+      font-weight: 300;
+      padding-bottom: 3px;
+    }
+
+    .card {
+      background: var(--paper-2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 2.25rem 2.5rem 1.75rem;
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 1.25rem;
+      transition: box-shadow 0.2s;
+    }
+    .card:hover { box-shadow: 0 4px 20px rgba(27,26,24,0.07); }
+    .card-glyph {
+      font-family: 'Playfair Display', serif;
+      font-size: 140px;
+      color: var(--paper-3);
+      position: absolute;
+      top: -30px; left: 10px;
+      line-height: 1;
+      user-select: none;
+      pointer-events: none;
+    }
+    .card-body { position: relative; }
+
+    #quoteText {
+      font-family: 'Playfair Display', serif;
+      font-size: 21px;
+      line-height: 1.7;
+      font-style: italic;
+      color: var(--ink);
+      animation: rise 0.4s ease;
+    }
+    #quoteText.idle {
+      font-size: 14px;
+      font-style: normal;
+      font-family: 'Karla', sans-serif;
+      color: var(--ink-3);
+      padding-top: 0.5rem;
+    }
+    #quoteText.loading {
+      font-size: 14px;
+      font-style: normal;
+      font-family: 'Karla', sans-serif;
+      color: var(--ink-2);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-top: 0.5rem;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-top: 1.5rem;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    #quoteAuthor { font-size: 13px; font-weight: 500; color: var(--ink-2); }
+    #quoteTags { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tag {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--paper);
+      border: 1px solid var(--border-md);
+      color: var(--ink-2);
+      font-weight: 500;
+    }
+
+    .dots { display: flex; gap: 5px; }
+    .dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--ink-3);
+      animation: blink 1.2s infinite;
+    }
+    .dot:nth-child(2) { animation-delay: .2s; }
+    .dot:nth-child(3) { animation-delay: .4s; }
+    @keyframes blink {
+      0%,100%{ opacity:.2; transform:scale(.8); }
+      50%    { opacity:1;  transform:scale(1);  }
+    }
+
+    .btn-row { display: flex; gap: 10px; margin-bottom: 2.25rem; flex-wrap: wrap; }
+    .btn {
+      font-family: 'Karla', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 9px 22px;
+      border-radius: var(--r);
+      border: 1px solid var(--border-md);
+      background: transparent;
+      color: var(--ink);
+      transition: background .15s, opacity .15s, transform .1s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn:hover { background: var(--paper-2); }
+    .btn:active { transform: scale(.97); }
+    .btn.primary { background: var(--ink); color: var(--paper); border-color: transparent; }
+    .btn.primary:hover { opacity: .82; background: var(--ink); }
+    .btn:disabled { opacity: .35; cursor: not-allowed; transform: none !important; }
+    .btn.gold { border-color: var(--gold); color: var(--gold); }
+    .btn.gold:hover { background: rgba(201,168,76,.08); }
+
+    .stats { display: flex; gap: 10px; margin-bottom: 2.5rem; }
+    .stat {
+      flex: 1;
+      background: var(--paper-2);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: .85rem 1rem;
+    }
+    .stat-val { font-size: 22px; font-weight: 500; line-height: 1; }
+    .stat-lbl { font-size: 11px; color: var(--ink-2); margin-top: 4px; font-weight: 300; }
+
+    .hist-hdr {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+    .hist-hdr h2 {
+      font-size: 11px; font-weight: 500;
+      color: var(--ink-2); text-transform: uppercase; letter-spacing: .09em;
+    }
+    .hist-list { display: flex; flex-direction: column; gap: 8px; }
+    .empty {
+      text-align: center; padding: 2.5rem;
+      color: var(--ink-3); font-size: 13px;
+      border: 1px dashed var(--border-md); border-radius: var(--r);
+    }
+    .hist-item {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      padding: 1rem 1.25rem;
+      display: flex; gap: 1rem;
+      align-items: flex-start;
+      transition: border-color .15s;
+      animation: rise .3s ease;
+    }
+    .hist-item:hover { border-color: var(--border-md); }
+    .hist-num { font-size: 11px; color: var(--ink-3); min-width: 18px; padding-top: 2px; }
+    .hist-body { flex: 1; overflow: hidden; }
+    .hist-q {
+      font-family: 'Playfair Display', serif;
+      font-size: 14px; line-height: 1.6;
+      font-style: italic; margin-bottom: 4px;
+    }
+    .hist-a { font-size: 12px; color: var(--ink-2); }
+    .hist-time { font-size: 11px; color: var(--ink-3); white-space: nowrap; padding-top: 2px; }
+
+    @keyframes rise {
+      from { opacity:0; transform:translateY(6px); }
+      to   { opacity:1; transform:translateY(0);   }
+    }
+
+    .toast {
+      position: fixed; bottom: 1.5rem; left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--ink); color: var(--paper);
+      font-size: 13px; padding: 10px 20px;
+      border-radius: var(--r);
+      transition: transform .3s ease;
+      z-index: 999; white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Quote Generator</h1>
+    <span>Powered by ZenQuotes &mdash; completely free</span>
+  </header>
+
+  <div class="card">
+    <div class="card-glyph">"</div>
+    <div class="card-body">
+      <div id="quoteText" class="idle">Press "New Quote" to fetch your first one.</div>
+    </div>
+    <div class="card-footer" id="cardFooter" style="display:none">
+      <span id="quoteAuthor"></span>
+      <div id="quoteTags"></div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn primary" id="fetchBtn" onclick="fetchQuote()">&#8635;&nbsp; New Quote</button>
+    <button class="btn gold"   id="saveBtn"  onclick="saveQuote()" disabled>&#43; Save</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-val" id="sCnt">0</div><div class="stat-lbl">Saved</div></div>
+    <div class="stat"><div class="stat-val" id="sAuth">&#8212;</div><div class="stat-lbl">Authors</div></div>
+    <div class="stat"><div class="stat-val" id="sTag">&#8212;</div><div class="stat-lbl">Top tag</div></div>
+  </div>
+
+  <div>
+    <div class="hist-hdr">
+      <h2>History</h2>
+      <button class="btn" style="font-size:12px;padding:5px 12px" onclick="clearAll()">&#10005; Clear all</button>
+    </div>
+    <div class="hist-list" id="histList">
+      <div class="empty">No quotes saved yet.</div>
+    </div>
+  </div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+  // Quotes are fetched through the local Express backend (/api/quote)
+  // which proxies ZenQuotes — free, no API key required.
+  const KEY = 'qg_history_v1';
+
+  let current = null;
+  let history = [];
+
+  (async function init() {
+    // Try loading from backend first (persistent), fall back to localStorage
+    try {
+      const res = await fetch('/api/history');
+      history = res.ok ? await res.json() : [];
+      // Sync to localStorage as local cache
+      localStorage.setItem(KEY, JSON.stringify(history));
+    } catch(e) {
+      try { history = JSON.parse(localStorage.getItem(KEY)) || []; }
+      catch(e2) { history = []; }
+    }
+    render(); updateStats();
+  })();
+
+  async function fetchQuote() {
+    const fb = $('fetchBtn'), sb = $('saveBtn');
+    const tx = $('quoteText'), ft = $('cardFooter');
+    fb.disabled = true; sb.disabled = true;
+    current = null; ft.style.display = 'none';
+    tx.className = 'loading';
+    tx.innerHTML = '<div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div> Fetching…';
+
+    try {
+      const res = await fetch('/api/quote', { method: 'POST' });
+      const q = await res.json();
+      if (!res.ok) throw new Error(q.error || 'HTTP ' + res.status);
+      current = {
+        id:      q.id,
+        quote:   q.quote,
+        author:  q.author,
+        tags:    q.tags || [],
+        savedAt: q.savedAt
+      };
+      tx.className = '';
+      tx.textContent = q.quote;
+      $('quoteAuthor').textContent = '— ' + q.author;
+      $('quoteTags').innerHTML = (q.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('');
+      ft.style.display = 'flex';
+      sb.disabled = false;
+    } catch(e) {
+      tx.className = 'idle';
+      tx.textContent = 'Could not reach the API. Check your internet connection and try again.';
+      toast('Error: ' + e.message);
+    }
+    fb.disabled = false;
+  }
+
+  async function saveQuote() {
+    if (!current) return;
+    if (history.find(q => q.id === current.id)) { toast('Already saved!'); return; }
+    history.unshift(current);
+    localStorage.setItem(KEY, JSON.stringify(history));
+    // Persist to backend too
+    fetch('/api/history', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(current),
+    }).catch(() => {});
+    render(); updateStats();
+    const sb = $('saveBtn');
+    sb.textContent = '✓ Saved'; sb.disabled = true;
+    setTimeout(() => { sb.innerHTML = '&#43; Save'; }, 2000);
+  }
+
+  async function clearAll() {
+    if (!history.length) return;
+    if (!confirm('Clear all saved quotes?')) return;
+    history = [];
+    localStorage.removeItem(KEY);
+    // Clear backend too
+    fetch('/api/history', { method: 'DELETE' }).catch(() => {});
+    render(); updateStats();
+  }
+
+  function render() {
+    const el = $('histList');
+    if (!history.length) { el.innerHTML = '<div class="empty">No quotes saved yet.</div>'; return; }
+    el.innerHTML = history.map((q, i) => `
+      <div class="hist-item">
+        <span class="hist-num">${i + 1}</span>
+        <div class="hist-body">
+          <div class="hist-q">${esc(q.quote)}</div>
+          <div class="hist-a">— ${esc(q.author)}${q.tags.length ? ' · ' + q.tags.map(esc).join(', ') : ''}</div>
+        </div>
+        <span class="hist-time">${ago(q.savedAt)}</span>
+      </div>`).join('');
+  }
+
+  function updateStats() {
+    $('sCnt').textContent  = history.length;
+    $('sAuth').textContent = new Set(history.map(q => q.author)).size || '—';
+    const tc = {};
+    history.forEach(q => (q.tags || []).forEach(t => tc[t] = (tc[t]||0)+1));
+    const top = Object.entries(tc).sort((a,b)=>b[1]-a[1])[0];
+    $('sTag').textContent  = top ? top[0] : '—';
+  }
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function ago(iso) {
+    const m = Math.floor((Date.now() - new Date(iso)) / 60000);
+    if (m < 1) return 'just now';
+    if (m < 60) return m + 'm ago';
+    const h = Math.floor(m/60);
+    if (h < 24) return h + 'h ago';
+    return Math.floor(h/24) + 'd ago';
+  }
+  function toast(msg) {
+    const el = $('toast'); el.textContent = msg; el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 2800);
+  }
+</script>
+</body>
+</html>
